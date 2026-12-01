@@ -1,0 +1,38 @@
+{
+  "_comment": "Copy to config/channel.json and fill in. The agent reads this before any channel or upload work.",
+  "channel_name": "YOUR CHANNEL",
+  "studio_channel_id": "UCxxxxxxxxxxxxxxxxxxxxxx",
+  "handle": "@yourhandle",
+  "channel_folder": "D:/Youtube/YourChannel",
+  "timezone": "Asia/Dhaka",
+  "reply_language": "English",
+  "formats": {
+    "type1": {
+      "name": "Fantasy-rule loop story",
+      "reference_channel": "https://www.youtube.com/@a-channel-you-like",
+      "voice": { "engine": "edge-tts", "voice": "en-US-AndrewNeural", "rate": "+6%" },
+      "size": [1080, 1440],
+      "category": "Film & Animation",
+      "hashtags": "#shorts #story #animation"
+    },
+    "type2": {
+      "name": "True story (odd act, laughed at, proven right)",
+      "reference_channel": "https://www.youtube.com/@another-channel-you-like",
+      "voice": { "engine": "kokoro", "voice": "am_fenrir", "speed": 0.9 },
+      "size": [1080, 1920],
+      "category": "Education",
+      "hashtags": "#shorts #history #truestory #animation"
+    }
+  },
+  "schedule": {
+    "per_day": 1,
+    "local_time": "2:00 AM",
+    "why": "2:00 AM in Dhaka = 3:00 PM US Eastern (winter); US afternoon is the target window. Recompute for your timezone and when US daylight saving changes.",
+    "alternate_types": true,
+    "max_uploads_per_24h": 10
+  },
+  "upload_defaults": {
+    "made_for_kids": false,
+    "altered_or_synthetic_content": false
+  }
+}

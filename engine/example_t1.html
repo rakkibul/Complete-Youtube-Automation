@@ -1,0 +1,259 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1440"></canvas>
+<script type="module">
+// Type 1 #01 "Our Kites Hold Up The Sky"
+import { THREE, boot, run, V, Lp, clamp, sm, mix, R, pick, add, plastic, RB, canvasTex, srgb, ground, plane, house, pine, roundTree, rock, cobbleTex, noiseTex, makeChar, setFace, pose, crowd, grid, headTex, fwd, seg, prog, progRange, glowSprite, scene, camera, renderer } from "./t1engine.js";
+
+const E = await boot({ timing: "example_t1_timing.json", seed: 21, sky: ["#3d7fe0", "#7fb6f0", "#d4ecff"], fog: ["#c8def5", 120, 520], hemi: ["#dbe9ff", "#6a7a50", 1.9], key: ["#fff1d8", 2.8, [60, 95, 85]], exposure: 1.05, bloom: [0.18, 0.5, 0.94], shadowBox: 70 });
+const LT = E.LT;
+
+/* ---------- land: plateau, cliff, valley ---------- */
+const grassM = new THREE.MeshStandardMaterial({ map: noiseTex("#5f9a48", ["#4f8a3c", "#6fae52", "#7fbf5c"], 60), roughness: 1 });
+const plateau = add(scene, new THREE.BoxGeometry(700, 80, 360), [new THREE.MeshStandardMaterial({ color: 0x8a7a6a, roughness: 1 }), new THREE.MeshStandardMaterial({ color: 0x8a7a6a }), grassM, grassM, new THREE.MeshStandardMaterial({ map: noiseTex("#8d7c68", ["#6e604f", "#a49280", "#7a6a5a"], 30, 900, 9), roughness: 1 }), grassM], 0, -40, 45 - 180, false);
+const valley = ground("#6aa452"); valley.position.y = -80;
+{ const riv = add(scene, new THREE.PlaneGeometry(40, 1600), new THREE.MeshStandardMaterial({ color: 0x4f9ad0, roughness: 0.2, metalness: 0.1 }), 60, -79.8, 200, false); riv.rotation.x = -Math.PI / 2; riv.rotation.z = 0.4; }
+for (let i = 0; i < 60; i++) { const t = roundTree(-300 + R() * 600, 60 + R() * 260, 1.6 + R()); t.position.y = -80; }
+plane(64, 56, new THREE.MeshStandardMaterial({ map: cobbleTex(14, "#5a5550", 120), roughness: .9 }), 0, 0.02, -8);
+plane(10, 46, new THREE.MeshStandardMaterial({ map: cobbleTex(4, "#5a5550", 120), roughness: .9 }), 0, 0.03, 30);
+// houses around the square (gap to the south, toward the cliff)
+const houses = [];
+for (let x = -40; x <= 40; x += 10.5) { if (Math.abs(x) < 6) continue; houses.push(house(x, -42, 0, { chimney: R() < 0.6 })); }
+for (let z = -30; z <= 24; z += 10) { houses.push(house(-42, z, Math.PI / 2, { chimney: R() < 0.6 })); houses.push(house(42, z, -Math.PI / 2, { chimney: R() < 0.6 })); }
+for (const x of [-38, -27, -16, 16, 27, 38]) houses.push(house(x, 30, Math.PI, { chimney: R() < 0.6 }));
+for (let i = 0; i < 70; i++) { const a = R() * Math.PI * 2, d = 70 + R() * 160; const x = Math.cos(a) * d, z = Math.sin(a) * d; if (z > 30) continue; pine(x, z, 1 + R() * 0.6); }
+for (let i = 0; i < 10; i++) rock(-30 + R() * 60, 40 + R() * 4, 0.6 + R());
+// fence along the cliff edge with a gap
+for (let x = -60; x <= 60; x += 2.4) { if (Math.abs(x) < 4) continue; add(scene, RB(0.25, 1.2, 0.25), plastic("#7a5a3a"), x, 0.6, 43.5); }
+add(scene, RB(56, 0.18, 0.18), plastic("#7a5a3a"), -32, 0.95, 43.5); add(scene, RB(56, 0.18, 0.18), plastic("#7a5a3a"), 32, 0.95, 43.5);
+
+/* ---------- bell tower ---------- */
+const TW = V(0, 0, -36);
+const stone = new THREE.MeshStandardMaterial({ map: noiseTex("#b8ad9c", ["#a39886", "#cfc5b4", "#968b7a"], 4, 600, 6), roughness: .95 });
+add(scene, RB(7, 20, 7, 0.1), stone, TW.x, 10, TW.z);
+for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(scene, RB(1.2, 5, 1.2, 0.08), stone, TW.x + sx * 2.9, 22.5, TW.z + sz * 2.9);
+add(scene, RB(7.6, 1, 7.6, 0.1), stone, TW.x, 25.5, TW.z);
+const spire = add(scene, new THREE.ConeGeometry(4.8, 6, 4), plastic("#5d3a30"), TW.x, 29, TW.z); spire.rotation.y = Math.PI / 4;
+const bellPivot = new THREE.Group(); bellPivot.position.set(TW.x, 24.6, TW.z); scene.add(bellPivot);
+{ const pts = []; for (let i = 0; i <= 12; i++) { const v = i / 12; pts.push(new THREE.Vector2(0.6 + 1.3 * Math.pow(v, 2.2), -v * 3)); } const bell = add(bellPivot, new THREE.LatheGeometry(pts, 32), plastic("#c9a03a", { metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide }), 0, -0.3, 0); add(bellPivot, new THREE.SphereGeometry(0.35, 12, 8), plastic("#6a5020", { metalness: 0.6 }), 0, -3.1, 0); }
+const crackTex = canvasTex(512, 1024, (x) => { x.strokeStyle = "rgba(25,20,18,.95)"; x.lineCap = "round"; const br = (px, py, a, len, w) => { if (len < 12 || w < 1) return; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); let cx = px, cy = py; for (let i = 0; i < 6; i++) { cx += Math.cos(a) * len / 6 + (R() - 0.5) * 18; cy += Math.sin(a) * len / 6; x.lineTo(cx, cy); } x.stroke(); br(cx, cy, a + (R() - 0.5) * 1.2, len * 0.62, w * 0.7); if (R() < 0.7) br(cx, cy, a + (R() - 0.5) * 1.6, len * 0.5, w * 0.6); }; br(256, 0, Math.PI / 2, 520, 12); br(150, 0, Math.PI / 2 + 0.3, 300, 8); br(380, 0, Math.PI / 2 - 0.25, 340, 8); });
+const crack = add(scene, new THREE.PlaneGeometry(6.4, 12.8), new THREE.MeshStandardMaterial({ map: crackTex, transparent: true, opacity: 0, depthWrite: false, roughness: 1 }), TW.x, 13.6, TW.z + 3.53, false);
+
+/* ---------- kites ---------- */
+const KITE_COLS = ["#e84a4a", "#ffcf3a", "#3a8fe8", "#4ac46a", "#f08a2a", "#b05ad8", "#ff6fae", "#ffffff", "#2ac0c0"];
+const kiteGeo = (() => { const g = new THREE.BufferGeometry(); const v = [0, 1.25, 0, -0.8, 0.25, 0.05, 0, -1.15, 0, 0, 1.25, 0, 0, -1.15, 0, 0.8, 0.25, 0.05]; g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; })();
+const kiteMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6 });
+function kiteSet(n) { const m = new THREE.InstancedMesh(kiteGeo, kiteMat, n); const c = new THREE.Color(); for (let i = 0; i < n; i++) m.setColorAt(i, c.set(pick(KITE_COLS))); m.castShadow = true; scene.add(m); const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(n * 6), 3)); const s = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xf6f2e6, transparent: true, opacity: 0.5 })); s.frustumCulled = false; m.frustumCulled = false; scene.add(s); return { m, s, n }; }
+const dummy = new THREE.Object3D();
+function setKite(set, j, pos, from, vis, t, ph, scale = 1, spin = 0) {
+  dummy.position.copy(pos); dummy.rotation.set(-0.5 + Math.sin(t * 2.1 + ph) * 0.12, Math.sin(t * 1.3 + ph) * 0.25 + spin, Math.sin(t * 1.7 + ph) * 0.2 + spin * 0.7); dummy.scale.setScalar(vis ? scale : 0); dummy.updateMatrix(); set.m.setMatrixAt(j, dummy.matrix);
+  const a = set.s.geometry.attributes.position.array; const tail = vis && from ? from : pos; a.set([tail.x, tail.y, tail.z, pos.x, pos.y - 1.1 * scale, pos.z], j * 6);
+}
+
+/* ---------- people ---------- */
+const C = crowd(grid(16, 9, 2.6, 2.6, 0, -24, 0), { armR: -2.55 });
+const crowdKites = kiteSet(C.N);
+const kSeed = []; for (let i = 0; i < C.N; i++) kSeed.push({ dx: (R() - 0.5) * 7, h: 30 + R() * 22, dz: -5 - R() * 9, ph: R() * 6, lost: R() < 0.7, ts: R(), vx: 4 + R() * 5, vy: 2 + R() * 3, vz: -6 - R() * 6 });
+const NAR = { skin: "#f8d24a", shirt: "#e07a2a", pants: "#3b4a6b", hair: "#3a2414", fringe: true, belt: "#4a2e1c", hat: "cap", hatC: "#2f6fb0" };
+const nar = makeChar(NAR);
+const mom = makeChar({ skin: "#f8d24a", shirt: "#3f8a55", pants: "#2b2f3a", hair: "#8a4a22", long: true });
+const gramps = makeChar({ skin: "#f2c9a0", shirt: "#6a5a8a", pants: "#3a3a44", hair: "#d8d8d8", beard: "#e8e8e8", face: "smile" });
+const holder = makeChar({ skin: "#e0a86e", shirt: "#d7823c", pants: "#3c4a6b", hair: "#1b1b1b", face: "smile" });
+const baby = makeChar({ skin: "#ffe0bd", shirt: "#ffd0e0", pants: "#ffd0e0", face: "happy", parent: holder, scale: 0.38 }); baby.position.set(0, 2.95, 0.15);
+const eater = makeChar({ skin: "#b0743f", shirt: "#5ab0a8", pants: "#2b2f3a", hair: "#1b1b1b" });
+const sleeper = makeChar({ skin: "#f2c9a0", shirt: "#8fc3ff", pants: "#8fc3ff", hair: "#e0aa40", face: "sleep" });
+const baby2 = makeChar({ skin: "#f8d24a", shirt: "#9fd0ff", pants: "#9fd0ff", face: "happy", parent: mom, scale: 0.38 }); baby2.position.set(0, 3.75, 0.25);
+const oldie = makeChar({ skin: "#f2c9a0", shirt: "#8a3b2e", pants: "#3a3a44", hair: "#c0c0c0", beard: "#d0d0d0", face: "smile" });
+const kid = makeChar({ skin: "#f8d24a", shirt: "#ffcf3a", pants: "#2f5aa0", hair: "#5a3a1e", face: "happy", scale: 0.72 });
+const runners = [makeChar({ skin: "#f8d24a", shirt: "#c94b3c", pants: "#2b2f3a", hair: "#2a1d14", face: "scared" }), makeChar({ skin: "#e0a86e", shirt: "#8a62b0", pants: "#26262b", hair: "#1b1b1b", face: "scared" })];
+// fixed spots
+const MOM = V(5, 0, 3.5), GR = V(-24, 0, 4), HOLD = V(-12, 0, 5), EAT = V(-30, 0, 16), BED = V(30, 0, 16), OLD = V(-25, 0, -8), POLE = V(20, 0, 10);
+mom.position.copy(MOM); gramps.position.copy(GR); holder.position.copy(HOLD); eater.position.copy(EAT); oldie.position.copy(OLD); kid.position.copy(OLD).add(V(1.6, 0, 0.4));
+oldie.rotation.y = 0.9; kid.rotation.y = -0.9;
+// table + bed + pole + spare kite cart
+add(scene, RB(2.4, 0.2, 1.4), plastic("#8a5a32"), EAT.x + 0.2, 1.2, EAT.z + 1.2); for (const [a, b] of [[-1, -0.5], [1, -0.5], [-1, 0.5], [1, 0.5]]) add(scene, RB(0.15, 1.2, 0.15), plastic("#6a4428"), EAT.x + 0.2 + a, 0.6, EAT.z + 1.2 + b);
+add(scene, new THREE.CylinderGeometry(0.35, 0.25, 0.3, 16), plastic("#f0ece2"), EAT.x + 0.4, 1.45, EAT.z + 1.1); add(scene, new THREE.SphereGeometry(0.25, 12, 8), plastic("#e0a040"), EAT.x + 0.4, 1.55, EAT.z + 1.1);
+add(scene, RB(0.8, 0.6, 0.8), plastic("#6a4428"), EAT.x, 0.3, EAT.z);
+add(scene, RB(1.9, 0.5, 3.6), plastic("#6a4428"), BED.x, 0.55, BED.z); add(scene, RB(1.7, 0.2, 3.4), plastic("#f0ece2"), BED.x, 0.85, BED.z); add(scene, RB(1.6, 0.3, 2.0), plastic("#d7823c"), BED.x, 1.15, BED.z + 0.6); add(scene, RB(1.0, 0.25, 0.6), plastic("#ffffff"), BED.x, 1.05, BED.z - 1.3);
+sleeper.rotation.x = -Math.PI / 2; sleeper.position.set(BED.x, 1.25, BED.z + 1.5); sleeper.userData.armR.rotation.x = -2.9;
+const poles = [POLE, V(-20, 0, 10), V(-20, 0, -26), V(20, 0, -26)];
+for (const p of poles) { add(scene, new THREE.CylinderGeometry(0.28, 0.36, 18, 10), plastic("#6a4428"), p.x, 9, p.z); add(scene, RB(4, 0.3, 0.3), plastic("#6a4428"), p.x, 17, p.z); for (let y = 1; y < 17; y += 1.1) add(scene, RB(1.1, 0.12, 0.12), plastic("#4a2e1c"), p.x, y, p.z + 0.3); }
+const cart = new THREE.Group(); cart.position.set(-8, 0, 12); scene.add(cart); add(cart, RB(3, 1, 2), plastic("#8a5a32"), 0, 1.1, 0); for (const s of [-1, 1]) { const w = add(cart, new THREE.CylinderGeometry(0.6, 0.6, 0.2, 16), plastic("#4a2e1c"), 1, 0.6, s * 1.05); w.rotation.x = Math.PI / 2; }
+// hero kites: mom, gramps, holder baby (tiny), eater, sleeper, oldie->kid, pole-top torn kite, runners
+const heroKites = kiteSet(12);
+const NAR50 = kiteSet(50); const n50 = []; for (let j = 0; j < 50; j++) { const a = j / 50 * Math.PI * 2 * 3.1, r = 2 + (j % 7) * 0.9; n50.push({ a, r, h: 5 + R() * 9, ph: R() * 6 }); }
+// low clouds (storm) + ceiling of sky
+const ceilTex = canvasTex(1024, 1024, (x) => { x.fillStyle = "#8f9bb3"; x.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 260; i++) { const cx = R() * 1024, cy = R() * 1024, r = 30 + R() * 110; const g = x.createRadialGradient(cx, cy, 5, cx, cy, r); const v = 150 + R() * 70; g.addColorStop(0, `rgba(${v},${v + 6},${v + 22},.9)`); g.addColorStop(1, `rgba(${v},${v + 6},${v + 22},0)`); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); } }, [6, 6]);
+const ceiling = add(scene, new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ map: ceilTex, side: THREE.DoubleSide, transparent: true, opacity: 0, roughness: 1, emissive: 0x2a3348, emissiveIntensity: 0.6 }), 0, 160, 0, false); ceiling.rotation.x = Math.PI / 2;
+const puffs = []; { const tex = canvasTex(512, 256, (x) => { for (let i = 0; i < 26; i++) { const cx = 90 + R() * 330, cy = 120 + (R() - 0.5) * 60, r = 30 + R() * 55; const g = x.createRadialGradient(cx, cy, r * 0.1, cx, cy, r); g.addColorStop(0, "rgba(210,216,232,.95)"); g.addColorStop(1, "rgba(180,190,215,0)"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); } });
+  for (let i = 0; i < 70; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0, color: 0xc0c8dc })); const sc = 14 + R() * 18; s.scale.set(sc, sc * 0.5, 1); let px = -60 + R() * 120, pz = -50 + R() * 110; if (Math.abs(px) < 14 && pz < -20) px += px < 0 ? -16 : 16; s.userData = { x: px, z: pz, dy: R() * 5, sp: 0.5 + R(), ph: R() * 6 }; scene.add(s); puffs.push(s); } }
+
+/* ---------- state over time ---------- */
+const seg0 = i => seg(i).a, seg1 = i => seg(i).b;
+const S_STORM = seg0(12), S_SNAP = seg0(13), S_DROP = seg0(15);
+function ceilY(t) {
+  if (t < S_DROP) return 160;
+  if (t < seg1(15)) return mix(110, 58, sm(prog(15, t)));
+  if (t < seg0(20)) return mix(58, 37, sm(progRange(16, 19, t)));
+  if (t < seg0(31)) return mix(37, 31.2, sm(progRange(20, 22, t)));
+  if (t < seg1(31)) return mix(31.2, 46, sm(prog(31, t)));
+  return 46;
+}
+function stormAmt(t) { if (t < S_STORM) return 0; if (t < seg1(15)) return sm((t - S_STORM) / (seg1(15) - S_STORM)); if (t < seg0(31)) return 1; if (t < seg1(33)) return 1 - 0.85 * sm(progRange(31, 33, t)); return 0.15; }
+function duskAmt(t) { return sm(progRange(37, 39, t)) ; }
+const cA = new THREE.Color(), cB = new THREE.Color(), cC = new THREE.Color();
+function mixCol(a, b, c, s, d) { cA.set(a).lerp(cB.set(b), s); return cA.lerp(cC.set(c), d).clone(); }
+const narPos = V(), narRot = { y: 0, x: 0 };
+function update(t, i, shot, p) {
+  E._t = t; const st = stormAmt(t), dk = duskAmt(t), Hs = ceilY(t);
+  E.skyU.top.value.copy(mixCol("#3d7fe0", "#2a3550", "#3a3f8f", st, dk)); E.skyU.mid.value.copy(mixCol("#7fb6f0", "#4f5d7c", "#d98a8a", st, dk)); E.skyU.bot.value.copy(mixCol("#d4ecff", "#8a94aa", "#ffbd7a", st, dk));
+  scene.fog.color.copy(mixCol("#c8def5", "#7d889e", "#e8a888", st, dk)); scene.fog.near = mix(120, 60, st); scene.fog.far = mix(520, 300, st);
+  E.hemi.intensity = mix(1.9, 1.35, st); E.key.intensity = mix(2.8, 0.9, st) * (1 - dk * 0.35); E.key.color.copy(mixCol("#fff1d8", "#d8e0f0", "#ffb070", st, dk));
+  ceiling.position.y = Hs; ceiling.material.opacity = t < S_DROP ? 0 : Math.min(1, (t - S_DROP) * 1.2) * (t > seg0(31) ? 1 - 0.55 * sm(progRange(31, 34, t)) : 1);
+  for (const s of puffs) { const u = s.userData; const show = st * (t > S_DROP ? 1 : 0); s.material.opacity = 0.85 * show; const yl = Math.max(9, Math.min(Hs - 3, 13 + u.dy)); s.position.set(u.x + Math.sin(t * 0.3 * u.sp + u.ph) * 6 + t * 0.6 % 10, yl, u.z); }
+  // crowd faces
+  const face = i >= 13 && i < 32 ? "scared" : (i >= 33 && i <= 34 ? "happy" : "neutral"); const ht = headTex("#ffffff", face); if (C.inst.head.material.map !== ht) { C.inst.head.material.map = ht; C.inst.head.material.needsUpdate = true; }
+  for (let j = 0; j < C.N; j++) { C.y[j] = (i >= 33 && i <= 34) ? Math.abs(Math.sin(t * 6 + kSeed[j].ph)) * 0.3 : 0; C.place(j); } C.commit();
+  // crowd kites
+  const kiteTop = Hs - 2.5;
+  for (let j = 0; j < C.N; j++) {
+    const k = kSeed[j], h = C.hand(j); const ts = S_SNAP + k.ts * 2.4; const lost = k.lost && t > ts;
+    let pos = h.clone().add(V(k.dx, k.h, k.dz)); pos.y = Math.min(pos.y, kiteTop - (j % 5) * 0.9); pos.x += Math.sin(t * 0.8 + k.ph) * 1.2;
+    if (lost) { const d = t - ts; pos.add(V(k.vx * d, k.vy * d, k.vz * d)); pos.y = Math.min(pos.y, kiteTop); setKite(crowdKites, j, pos, null, d < 14, t, k.ph, 1.5, d * 3); }
+    else setKite(crowdKites, j, pos, h, true, t, k.ph, 1.5);
+  }
+  crowdKites.m.instanceMatrix.needsUpdate = true; crowdKites.s.geometry.attributes.position.needsUpdate = true;
+  // narrator path
+  let nk = "idle", nface = "neutral"; narRot.x = 0; narRot.y = 0;
+  if (i <= 9) { narPos.set(POLE.x + 1.2, 0, POLE.z + 1.4); narRot.y = -0.3; nface = "smile"; }
+  else if (i <= 11) { const c = progRange(10, 11, t); narPos.set(POLE.x, mix(0.2, 13.2, sm(Math.min(1, c * 1.6))), POLE.z + 0.75); narRot.y = 0; nk = c < 0.62 ? "walk" : "armsUp"; nface = i === 11 ? "happy" : "neutral"; }
+  else if (i <= 22) { narPos.set(POLE.x, 13.2, POLE.z + 0.75); nk = i >= 13 ? "cower" : "armsUp"; nface = i >= 13 ? "scared" : "happy"; if (i >= 17) { narPos.set(POLE.x - 3, 0, POLE.z + 3); nk = "idle"; nface = "worried"; } }
+  else if (i <= 25) { narPos.set(0, 0, 16); narRot.y = 0; nface = "determined"; nk = i === 24 ? "hold" : "idle"; }
+  else if (i === 26) { const c = prog(26, t); narPos.set(0, 0, mix(16, 42.5, c)); nk = "run"; nface = "determined"; }
+  else if (i === 27) { const c = prog(27, t); narPos.set(0, Math.sin(c * Math.PI) * 2.2 - c * c * 5, mix(42.5, 49, c)); nk = "fly"; nface = "shock"; }
+  else if (i === 28) { const c = prog(28, t); narPos.set(0, mix(-5, 9, sm(c)), mix(49, 47, c)); nk = "fly"; nface = "shock"; }
+  else if (i === 29) { const c = prog(29, t); narPos.set(0, mix(9, Hs - 3.2, sm(c)), mix(47, 40, c)); nk = "fly"; nface = "determined"; }
+  else { narPos.set(0, Hs - 0.75, 40); narRot.x = Math.PI / 2; nk = i >= 37 ? "wave" : (i <= 31 ? "push" : "idle"); nface = i <= 31 ? "determined" : (i >= 35 ? "smile" : "happy"); }
+  nar.position.copy(narPos); nar.rotation.set(narRot.x, narRot.y, 0); const ny = pose(nar, nk, t); nar.position.y += ny; setFace(nar, shot.nf || nface);
+  if (narRot.x) { nar.userData.armL.rotation.x = nk === "push" ? -0.5 : 0.2; if (nk !== "wave") nar.userData.armR.rotation.x = nk === "push" ? -0.5 : 0.2; }
+  // narrator's fifty kites
+  const n50on = i >= 24; const belt = nar.localToWorld(V(0, 1.1, 0.2));
+  for (let j = 0; j < 50; j++) { const q = n50[j]; let pos; if (i <= 26) pos = V(Math.cos(q.a) * q.r * 0.8, 1.1 + q.h * (i === 24 ? 0.35 + 0.65 * prog(24, t) : 1), Math.sin(q.a) * q.r * 0.8 - 3).add(V(narPos.x, narPos.y, narPos.z)); else pos = V(narPos.x + Math.cos(q.a) * q.r * 1.3, Math.min(narPos.y + q.h, Hs - 1.4 - (j % 4) * 0.3), narPos.z + Math.sin(q.a) * q.r * 1.3 - 2); if (narRot.x) pos.y = Hs - 1.3 - (j % 3) * 0.35; setKite(NAR50, j, pos, belt, n50on, t, q.ph, 0.8); }
+  NAR50.m.instanceMatrix.needsUpdate = true; NAR50.s.geometry.attributes.position.needsUpdate = true;
+  // heroes
+  const momK = i >= 36 ? "holdUp" : (i >= 33 && i <= 34 ? "cheer" : (i >= 17 && i <= 19 ? "holdUp" : "holdUp"));
+  mom.position.copy(MOM); mom.rotation.y = 0; mom.position.y = pose(mom, momK, t, 0.4); setFace(mom, i >= 33 && i <= 35 ? "joyTear" : (i >= 13 && i < 32 ? "scared" : "smile"));
+  if (i >= 37) { mom.userData.armL.rotation.x = -2.9; mom.userData.armR.rotation.x = -2.9; }
+  baby2.visible = i >= 38; baby2.userData.armR.rotation.x = baby2.userData.armL.rotation.x = -2.8;
+  gramps.position.copy(GR); pose(gramps, "holdUp", t, 1); holder.position.copy(HOLD); pose(holder, "armsUp", t, 2);
+  eater.position.copy(EAT); eater.position.y = pose(eater, "sit", t) + 0.6; eater.userData.armR.rotation.x = -2.6; eater.userData.armL.rotation.x = -1.3;
+  oldie.position.copy(OLD); pose(oldie, "hold", t); kid.position.copy(OLD).add(V(1.6, 0, 0.4)); kid.position.y = pose(kid, "holdUp", t, 3) * 0.7;
+  runners.forEach((r, j) => { r.visible = i >= 17 && i <= 19; const c = progRange(17, 19, t); r.position.set(-8 + j * 2.2 + c * (6 + j * 3), 0, 13 + j * 1.5 - c * 6); r.rotation.y = 0.6 + j * 0.3; r.position.y = pose(r, "run", t, j); r.userData.armR.rotation.x = -2.7; });
+  // hero kites: 0 mom, 1 gramps, 2 baby(tiny), 3 eater, 4 sleeper, 5 kid, 6 holder, 7 runner a, 8 runner b
+  const hk = (j, ch, side, off, sc = 1, vis = true) => { const h = ch.localToWorld(V(0.75 * side, 2.9, 0.4)); const pos = h.clone().add(off); pos.y = Math.min(pos.y, kiteTop - 1); pos.x += Math.sin(t + j) * 0.6; setKite(heroKites, j, pos, h, vis, t, j * 1.7, sc); };
+  hk(0, mom, 1, V(-3, 24, -8)); hk(1, gramps, 1, V(2, 26, -8)); hk(2, baby, 1, V(0.8, 3.2, -0.6), 0.35); hk(3, eater, 1, V(1, 22, -6)); hk(4, sleeper, 1, V(-2, 22, -4)); hk(5, kid, 1, V(-1, 18, -5)); hk(6, holder, 1, V(3, 24, -9));
+  hk(7, runners[0], 1, V(0, 1.5, -0.5), 0.8, runners[0].visible); hk(8, runners[1], 1, V(0, 1.5, -0.5), 0.8, runners[1].visible);
+  hk(9, nar, 1, V(0, 1.2, -0.6), 0.8, i >= 10 && i <= 11); for (let j = 10; j < 12; j++) setKite(heroKites, j, V(), null, false, t, 0);
+  heroKites.m.instanceMatrix.needsUpdate = true; heroKites.s.geometry.attributes.position.needsUpdate = true;
+  baby.userData.armR.rotation.x = -2.8;
+  // tower
+  bellPivot.rotation.z = (i >= 21 && i <= 22) ? Math.sin(t * 5) * 0.45 : 0;
+  const ct = seg1(21) - 0.6; crack.material.opacity = t < ct ? 0 : Math.min(1, (t - ct) / 0.8);
+  crack.scale.y = t < ct ? 0.01 : 0.4 + 0.6 * Math.min(1, (t - ct) / 2.5); crack.position.y = 20 - 6.4 * crack.scale.y;
+  spire.scale.y = clamp((Hs - 26) / 6, 0.75, 1); spire.position.y = 26 + 3 * spire.scale.y;
+  E.camShake = (i >= 20 && i <= 22) ? 3 : (i >= 13 && i <= 15 ? 2 : 1);
+}
+
+/* ---------- shots ---------- */
+const head = ch => ch.localToWorld(V(0, 2.35, 0));
+const faceShot = (ch, d = 2.3, side = 0.3, fov = 36) => p => { const f = fwd(ch.rotation.y), r = V(f.z, 0, -f.x); const h = head(ch); return { pos: h.clone().add(f.multiplyScalar(d - 0.35 * p)).add(r.multiplyScalar(side)).add(V(0, 0.08, 0)), look: h, fov, shake: E.camShake }; };
+const SH = {
+  kitesUp: p => ({ pos: Lp(V(-2, 1.4, 9), V(2, 1.4, 9), p), look: V(0, 34, -26), fov: 64 }),
+  kitesUp2: p => ({ pos: Lp(V(12, 1.6, 6), V(9, 1.6, 6), p), look: V(-6, 30, -20), fov: 60 }),
+  crowdWide: p => ({ pos: Lp(V(34, 20, 44), V(29, 17, 39), p), look: V(0, 12, -12), fov: 52, shake: E.camShake }),
+  crowdWide2: p => ({ pos: Lp(V(-36, 14, 30), V(-31, 13, 26), p), look: V(2, 12, -14), fov: 52, shake: E.camShake }),
+  frontRow: p => ({ pos: Lp(V(-7, 2.5, 3.2), V(-3, 2.5, 3.2), p), look: V(-2, 3.6, -3), fov: 48, shake: E.camShake }),
+  frontRow2: p => ({ pos: Lp(V(8, 2.4, 3.0), V(4.5, 2.4, 3.0), p), look: V(3, 3.2, -3), fov: 46, shake: E.camShake }),
+  topDown: p => ({ pos: Lp(V(0, 78, 30), V(0, 70, 26), p), look: V(0, 0, -12), fov: 52 }),
+  gramps: faceShot(gramps, 3.0, -0.5, 40),
+  roofs: p => ({ pos: Lp(V(-20, 6, 18), V(-17, 6.5, 16), p), look: V(-40, 10, 0), fov: 50 }),
+  baby: p => ({ pos: Lp(HOLD.clone().add(V(1.4, 4.4, 3.6)), HOLD.clone().add(V(1.0, 4.3, 3.0)), p), look: HOLD.clone().add(V(0, 3.3, 0)), fov: 44 }),
+  eat: p => ({ pos: Lp(EAT.clone().add(V(3.6, 2.6, 4.4)), EAT.clone().add(V(3, 2.5, 3.6)), p), look: EAT.clone().add(V(0.3, 2.3, 0.6)), fov: 44 }),
+  sleep: p => ({ pos: Lp(BED.clone().add(V(-3.2, 4, 2.6)), BED.clone().add(V(-2.7, 3.6, 2.2)), p), look: BED.clone().add(V(0, 1.3, -0.3)), fov: 46 }),
+  passOn: p => ({ pos: Lp(OLD.clone().add(V(0.8, 2.6, 5.2)), OLD.clone().add(V(0.8, 2.4, 4.4)), p), look: OLD.clone().add(V(0.8, 2.3, 0)), fov: 44 }),
+  narFace: faceShot(nar, 2.2, 0.3, 36),
+  narFace2: faceShot(nar, 1.8, -0.35, 32),
+  poleLow: p => ({ pos: Lp(POLE.clone().add(V(3.5, 1, 5)), POLE.clone().add(V(3, 1.2, 4.4)), p), look: narPos.clone().add(V(0, 2, 0)), fov: 56 }),
+  poleTop: p => ({ pos: narPos.clone().add(V(3.8 - 0.5 * p, 0.6, 3.6)), look: narPos.clone().add(V(0, 3.2, 0)), fov: 52 }),
+  poleTopFace: faceShot(nar, 2.3, 0.4, 40),
+  kitesAway: p => ({ pos: Lp(V(6, 14, 24), V(4, 16, 21), p), look: V(-4, 32, -30), fov: 60, shake: 2 }),
+  cliffWide: p => ({ pos: Lp(V(0, 22, 130), V(0, 24, 118), p), look: V(0, 18, -20), fov: 50 }),
+  chimneys: p => ({ pos: Lp(V(26, 10, 6), V(28, 10.5, 2), p), look: V(44, 9, -14), fov: 50 }),
+  grab: p => ({ pos: Lp(V(-2, 2.8, 22), V(-3, 2.6, 19), p), look: V(-6, 2, 10), fov: 50, shake: 2 }),
+  towerLow: p => ({ pos: Lp(V(-31, 2, -12), V(-29, 2.2, -13), p), look: V(0, 22, -36), fov: 56, shake: E.camShake }),
+  bell: p => ({ pos: Lp(V(1.5, 22.5, -26.5), V(1, 22.2, -28.2), p), look: V(0, 21.8, -36), fov: 44, shake: E.camShake }),
+  crack: p => ({ pos: Lp(V(1.5, 9, -21), V(1, 9.5, -22.5), p), look: V(0, 14, -32.5), fov: 56, shake: E.camShake }),
+  belt: p => ({ pos: narPos.clone().add(V(1.8, 1.6, 2.6 - 0.4 * p)), look: narPos.clone().add(V(0, 1.6, 0)), fov: 48 }),
+  fiftyUp: p => ({ pos: narPos.clone().add(V(1.2, 1.2, 3.6)), look: narPos.clone().add(V(0, 10, -3)), fov: 62 }),
+  runSide: p => ({ pos: narPos.clone().add(V(4.2, 2.3, 1.8)), look: narPos.clone().add(V(0, 1.6, 2)), fov: 50 }),
+  runFront: p => ({ pos: narPos.clone().add(V(0.6, 2.2, 5.5)), look: narPos.clone().add(V(0, 2, 0)), fov: 48 }),
+  cliffSide: p => ({ pos: V(18, -7, 64), look: V(0, -1, 46), fov: 52 }),
+  flyLow: p => ({ pos: narPos.clone().add(V(4, -9, 9)), look: narPos.clone().add(V(0, 3, 0)), fov: 56 }),
+  flyUp: p => ({ pos: narPos.clone().add(V(3.5, -1.2, 7)), look: narPos.clone().add(V(0, 2.2, 0)), fov: 52 }),
+  pushBelow: p => ({ pos: narPos.clone().add(V(2.5, -8.5, 6.5)), look: narPos.clone().add(V(0, 0, 0)), fov: 52 }),
+  pushFace: p => ({ pos: narPos.clone().add(V(0.6, -1.9, 2.6)), look: narPos.clone().add(V(0, 0.1, 2.3)), fov: 44 }),
+  pushWide: p => ({ pos: V(8, ceilY(E._t) - 5.5, 52), look: narPos.clone().add(V(0, -1, 0)), fov: 52 }),
+  povDown: p => ({ pos: narPos.clone().add(V(0, -1.5, 2.2)), look: V(0, 0, -6), fov: 62 }),
+  liveUp: p => ({ pos: narPos.clone().add(V(6.5 - 1.5 * p, -3.2, 8)), look: narPos.clone().add(V(0, -0.5, 0)), fov: 50 }),
+  momUp: p => ({ pos: MOM.clone().add(V(1.4, 1.2, 2.6)), look: MOM.clone().add(V(-0.6, 6, -1)), fov: 58 }),
+  momFace: faceShot(mom, 2.2, -0.3, 36),
+  momFromSky: p => ({ pos: narPos.clone().add(V(0, -2, 0)), look: MOM.clone().add(V(0, 2, 0)), fov: 30 }),
+};
+const PLAN = [
+  /*0*/[{ s: "kitesUp" }],
+  /*1*/[{ s: "crowdWide" }, { s: "frontRow" }],
+  /*2*/[{ s: "topDown" }],
+  /*3*/[{ s: "kitesUp2" }, { s: "frontRow2" }],
+  /*4*/[{ s: "gramps" }, { s: "roofs" }],
+  /*5*/[{ s: "baby" }],
+  /*6*/[{ s: "eat" }],
+  /*7*/[{ s: "sleep" }],
+  /*8*/[{ s: "passOn" }],
+  /*9*/[{ s: "narFace" }],
+  /*10*/[{ s: "poleLow" }],
+  /*11*/[{ s: "poleTop" }, { s: "poleTopFace" }],
+  /*12*/[{ s: "crowdWide2" }],
+  /*13*/[{ s: "kitesAway" }, { s: "frontRow" }],
+  /*14*/[{ s: "kitesUp2" }, { s: "crowdWide" }],
+  /*15*/[{ s: "cliffWide" }],
+  /*16*/[{ s: "chimneys" }],
+  /*17*/[{ s: "grab" }],
+  /*18*/[{ s: "momFace" }],
+  /*19*/[{ s: "crowdWide2" }],
+  /*20*/[{ s: "towerLow" }],
+  /*21*/[{ s: "bell" }],
+  /*22*/[{ s: "crack" }, { s: "frontRow2" }],
+  /*23*/[{ s: "narFace2" }],
+  /*24*/[{ s: "belt" }, { s: "fiftyUp" }],
+  /*25*/[{ s: "fiftyUp" }],
+  /*26*/[{ s: "runFront" }, { s: "runSide" }],
+  /*27*/[{ s: "cliffSide" }],
+  /*28*/[{ s: "flyLow" }],
+  /*29*/[{ s: "flyUp" }],
+  /*30*/[{ s: "pushBelow" }, { s: "pushFace" }],
+  /*31*/[{ s: "pushWide" }],
+  /*32*/[{ s: "towerLow" }],
+  /*33*/[{ s: "crowdWide" }, { s: "frontRow2" }],
+  /*34*/[{ s: "momFace" }],
+  /*35*/[{ s: "liveUp" }],
+  /*36*/[{ s: "povDown" }, { s: "pushFace" }],
+  /*37*/[{ s: "momFromSky" }, { s: "liveUp" }],
+  /*38*/[{ s: "momUp" }],
+  /*39*/[{ s: "momFace" }, { s: "kitesUp" }],
+];
+await run(PLAN, SH, update);
+</script></body></html>

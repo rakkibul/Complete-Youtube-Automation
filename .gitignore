@@ -1,0 +1,25 @@
+# your channel's own data
+config/channel.json
+uploader/yt-meta.json
+uploader/STATUS.md
+
+# dependencies and models
+node_modules/
+voice/kokoro/venv/
+*.onnx
+voices-v1.0.bin
+
+# generated media and working files
+*.mp4
+*.wav
+*.mp3
+*_timing.json
+*_audio/
+*_stills/
+*_concat.txt
+*_sheet.jpg
+*_vsheet.jpg
+*_check.jpg
+*_render.log
+channel-art/*.png
+__pycache__/

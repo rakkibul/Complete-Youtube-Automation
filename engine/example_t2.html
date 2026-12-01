@@ -1,0 +1,144 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@800&family=Playfair+Display:wght@900&display=swap">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+// Type 2 #01 "Clinton's Ditch" (Erie Canal)
+import { THREE, boot, run, V, Lp, clamp, sm, mix, R, pick, RB, mat, add, canvasTex, TEX, signTex, stick, setLook, wpos, water, ground, ship, house, pine, tree, horse, sceneGroup, SC, at, prog, progRange, glassMat } from "./t2engine.js";
+await boot({ timing: "example_t2_timing.json", seed: 101 });
+const coats = ["#6b4a2e", "#4c6a50", "#4a3a5a", "#a3473a", "#3a4a6b", "#7a6a3a", "#2b4c8c", "#8a5a3a"], hats = ["bowler", "cap", "top", "bun", "straw", "bowler", "cap", "bonnet"];
+const clint = { coat: "#22324f", hat: "top", band: "#2b2b2b", detail: "vest" };
+function canalBoat(parent, x, z, s = 1) { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); parent.add(g); add(g, RB(8, 1.3, 2.4, 0.3), mat("#6b4428"), 0, 0.4, 0); add(g, RB(7.6, 0.15, 2.1, 0.05), mat("#c9a06a"), 0, 1.1, 0); add(g, RB(2.2, 1.3, 1.9, 0.1), mat("#b0473a"), -2.6, 1.8, 0); add(g, RB(2.4, 0.15, 2.1, 0.05), mat("#3a2a20"), -2.6, 2.5, 0); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.95, 14), mat("#8a5a30"), 0.4 + i * 0.95, 1.65, -0.45 + j * 0.9); return g; }
+function wagon(parent, x, z, ry) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g); add(g, RB(3.4, 0.8, 1.8, 0.08), mat("#8a5a30"), 0, 1.3, 0); for (let i = 0; i < 3; i++) add(g, new THREE.CylinderGeometry(0.35, 0.35, 0.7, 12), mat("#6a4a2a"), -0.9 + i * 0.9, 1.95, 0); for (const [wx, wz] of [[-1.1, -1], [1.1, -1], [-1.1, 1], [1.1, 1]]) { const w = add(g, new THREE.CylinderGeometry(0.7, 0.7, 0.18, 16), mat("#4a3020"), wx, 0.55, wz); w.rotation.x = Math.PI / 2; } return g; }
+const puffTex = canvasTex(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, "rgba(235,225,210,1)"); g.addColorStop(0.6, "rgba(200,190,175,.7)"); g.addColorStop(1, "rgba(180,170,160,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+
+// 0 the plan: Clinton and the map in the wilderness
+const S0 = sceneGroup(0);
+ground(S0, 220, 220, TEX.grass([40, 40]));
+for (let k = 0; k < 40; k++) { const a = R() * Math.PI * 2, d = 14 + R() * 50; pine(S0, Math.cos(a) * d, Math.sin(a) * d - 10, false, 1 + R() * 0.6); }
+const mapT = canvasTex(1600, 1000, (x) => { x.fillStyle = "#efe2c0"; x.fillRect(0, 0, 1600, 1000); x.fillStyle = "rgba(120,90,40,.1)"; for (let i = 0; i < 50; i++) { x.beginPath(); x.arc(R() * 1600, R() * 1000, 30 + R() * 90, 0, 7); x.fill(); }
+  x.fillStyle = "#6fa8d0"; x.beginPath(); x.ellipse(170, 420, 190, 80, -0.4, 0, 7); x.fill(); x.strokeStyle = "#6fa8d0"; x.lineWidth = 26; x.beginPath(); x.moveTo(1360, 120); x.bezierCurveTo(1340, 400, 1380, 700, 1350, 960); x.stroke();
+  x.fillStyle = "#7a9a5a"; for (let i = 0; i < 70; i++) { x.beginPath(); x.arc(320 + R() * 960, 200 + R() * 650, 10 + R() * 14, 0, 7); x.fill(); }
+  x.strokeStyle = "#c0392b"; x.lineWidth = 16; x.setLineDash([46, 26]); x.beginPath(); x.moveTo(330, 470); x.bezierCurveTo(700, 380, 1000, 520, 1345, 430); x.stroke(); x.setLineDash([]);
+  x.fillStyle = "#2a2018"; x.font = "900 64px 'Playfair Display', Georgia, serif"; x.textAlign = "center"; x.fillText("LAKE ERIE", 200, 560); x.fillText("ALBANY", 1250, 380); x.fillText("NEW YORK", 1220, 930); x.font = "900 96px 'Playfair Display', Georgia, serif"; x.fillText("363 MILES", 820, 330); });
+for (const sx of [-4.4, 4.4]) add(S0, new THREE.CylinderGeometry(0.18, 0.22, 7, 10), mat("#5a3d28"), sx, 3.5, -4.2);
+add(S0, new THREE.PlaneGeometry(8.6, 5.4), new THREE.MeshStandardMaterial({ map: mapT, roughness: 0.9 }), 0, 4, -4, false);
+const C0 = stick(S0, -3.4, -1.2, Object.assign({ expr: "determined", pose: "point" }, clint));
+const helpers0 = [[-6, 0.5, "cap", "#4c6a50"], [-6.8, -1.6, "straw", "#a3473a"]].map(([x, z, h, c]) => stick(S0, x, z, { expr: "worried", pose: "down", hat: h, coat: c, detail: "belt" }));
+
+// 1 town laughing
+const S1 = sceneGroup(1);
+ground(S1, 200, 200, TEX.cobble([30, 30]));
+const bt = TEX.bricks("#9c4a36", "#d9cbb8", [2, 2]);
+for (let i = -3; i <= 3; i++) { house(S1, i * 9.5, -12 - (i % 2) * 2, 0, { tex: bt, roof: "#4a4040" }); house(S1, i * 9.5 + 4, 16, Math.PI, { tex: bt, roof: "#5a4a44" }); }
+const sign = add(S1, new THREE.PlaneGeometry(6, 1.6), new THREE.MeshStandardMaterial({ map: signTex("CLINTON'S DITCH?", { bg: "#f3e6c4" }), roughness: 0.8 }), -4, 4.6, -7.9, false);
+for (const sx of [-6.8, -1.2]) add(S1, new THREE.CylinderGeometry(0.1, 0.1, 4.6, 8), mat("#4a3020"), sx, 2.3, -8);
+const C1 = stick(S1, 2.4, 0, Object.assign({ expr: "worried", pose: "down" }, clint));
+const crowd1 = [[-1.5, 1.6], [-3, 2.8], [-4.4, 1.2], [-2.2, 4.2], [-5.6, 3.4], [-0.4, 3.4], [-6.6, 1.8], [0.9, 2.2]].map(([x, z], i) => stick(S1, x, z, { expr: i % 3 === 1 ? "mock" : "laugh", pose: i % 3 === 0 ? "point" : "down", hat: hats[i], coat: coats[i], detail: i % 2 ? "buttons" : "belt" }));
+
+// 2 Jefferson's study
+const S2 = sceneGroup(2);
+{ const wm = new THREE.MeshStandardMaterial({ map: TEX.wallpaper("#5a7a6a", "#6a8a7a", [3, 2]), roughness: 0.9 });
+  add(S2, new THREE.BoxGeometry(14, 0.3, 12), new THREE.MeshStandardMaterial({ map: TEX.planks([3, 3]) }), 0, -0.15, 0); add(S2, new THREE.BoxGeometry(14, 7, 0.4), wm, 0, 3.5, -6); add(S2, new THREE.BoxGeometry(0.4, 7, 12), wm, -7, 3.5, 0); add(S2, new THREE.BoxGeometry(0.4, 7, 12), wm, 7, 3.5, 0);
+  add(S2, new THREE.PlaneGeometry(2.4, 3), new THREE.MeshBasicMaterial({ color: 0xfff3d6 }), 3.6, 3.8, -5.78, false); add(S2, RB(2.7, 3.3, 0.2, 0.04), mat("#f4efe2"), 3.6, 3.8, -5.9);
+  add(S2, RB(3.6, 0.2, 1.8, 0.04), mat("#6a4428"), -1.4, 1.6, -2.4); for (const [x, z] of [[-3, -3.1], [0.2, -3.1], [-3, -1.7], [0.2, -1.7]]) add(S2, new THREE.CylinderGeometry(0.08, 0.08, 1.6, 8), mat("#4a3020"), x, 0.8, z);
+  for (let i = 0; i < 4; i++) add(S2, new THREE.PlaneGeometry(0.6, 0.8), mat("#f3ecd8"), -2.2 + i * 0.5, 1.72, -2.4 + (i % 2) * 0.2, false).rotation.set(-Math.PI / 2, 0, i * 0.3);
+  add(S2, RB(2.2, 5.6, 1, 0.05), mat("#5a3a22"), -5.4, 2.8, -5.2); for (let s = 0; s < 4; s++) for (let b = 0; b < 6; b++) add(S2, RB(0.25, 0.9, 0.7, 0.02), mat(pick(["#7a2e2e", "#2e4a7a", "#3a5a3a", "#8a6a2a"])), -6.2 + b * 0.32, 1.1 + s * 1.3, -4.9);
+  const L = new THREE.PointLight(0xffd59a, 25, 16, 2); L.position.set(0, 5, 0); S2.add(L); }
+const JEF = stick(S2, 1.2, -1, { expr: "mock", pose: "shrug", hat: "hair", hatColor: "#d8d4cc", coat: "#5a4030", detail: "vest" });
+
+// 3 digging through the wilderness
+const S3 = sceneGroup(3);
+{ for (const sz of [-1, 1]) { const g = ground(S3, 220, 100, TEX.grass([40, 18])); g.position.z = sz * 54; }
+  ground(S3, 220, 8, TEX.dirt([40, 2]), 0, 0).position.y = -1.2; for (const sz of [-1, 1]) { const w = add(S3, new THREE.BoxGeometry(220, 1.3, 0.6), new THREE.MeshStandardMaterial({ map: TEX.dirt([40, 1]) }), 0, -0.55, sz * 4.1); }
+  for (let k = 0; k < 30; k++) { const m = add(S3, new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ map: TEX.dirt([1, 1]), roughness: 1 }), -60 + k * 4 + R() * 2, 0, (R() < 0.5 ? -1 : 1) * (6 + R() * 1.5)); m.scale.set(1.8, 0.8 + R() * 0.6, 1.4); }
+  for (let k = 0; k < 50; k++) { const x = -80 + R() * 160, z = (R() < 0.5 ? -1 : 1) * (11 + R() * 40); pine(S3, x, z, false, 1 + R() * 0.7); }
+  for (let k = 0; k < 8; k++) add(S3, new THREE.CylinderGeometry(0.45, 0.55, 0.6, 10), mat("#7a5a3a"), -14 + k * 3.6, 0.3, (k % 2 ? -1 : 1) * 8);
+  S3.userData.rock = add(S3, new THREE.DodecahedronGeometry(2.2, 0), mat("#7d7a78", { flatShading: true }), 10, 0.2, 0); }
+const diggers = [[-3, 0.4, -1.2], [-0.6, -0.8, -1.2], [1.6, 1.2, -1.2], [-5.4, -1.4, -1.2], [4, -0.6, -1.2]].map(([x, z, y], i) => stick(S3, x, z, { expr: i % 2 ? "determined" : "worried", pose: "hold", prop: "handle", hat: pick(["cap", "straw", "none"]), coat: pick(["#8a5a3a", "#5a6a7a", "#a3473a", "#4c6a50"]), detail: "belt" }, 1, y));
+const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false })); S3.add(puff); puff.position.set(10, 2, 0);
+const debris = Array.from({ length: 14 }, () => { const m = add(S3, new THREE.DodecahedronGeometry(0.3 + R() * 0.3, 0), mat("#6d6a68", { flatShading: true }), 10, 1, 0); m.userData.v = V((R() - 0.5) * 8, 6 + R() * 6, (R() - 0.5) * 8); return m; });
+
+// 4 the finished canal
+const S4 = sceneGroup(4);
+{ for (const sz of [-1, 1]) { const g = ground(S4, 300, 100, TEX.grass([50, 18])); g.position.z = sz * 54; }
+  ground(S4, 300, 8, TEX.dirt([50, 2]), 0, 0).position.y = -2.6;
+  for (const sz of [-1, 1]) add(S4, new THREE.BoxGeometry(300, 2.7, 0.6), new THREE.MeshStandardMaterial({ map: TEX.stones([60, 1]) }), 0, -1.3, sz * 4.1);
+  ground(S4, 300, 2.4, TEX.dirt([60, 1]), 0, 6.2).position.y = 0.02;
+  const town = ["#d8c8a8", "#c8b8a0", "#e0d0b0"]; for (let i = -6; i <= 6; i++) house(S4, i * 10, -14 - R() * 4, 0, { wall: pick(town), roof: pick(["#7a3b2e", "#4b4a5e", "#5a4a44"]) });
+  for (let k = 0; k < 20; k++) tree(S4, -100 + R() * 200, 14 + R() * 30, 1 + R() * 0.5);
+  ground(S4, 300, 5, TEX.dirt([50, 2]), 0, 15).material.color.set("#9a8a70"); }
+const canal = water(S4, 0, 0, 300, 7.6, "#4a7a8a", -0.4, 150);
+const boat = canalBoat(S4, 0, 0.6, 1); const mules = [horse(S4, 0, 6.2, 0, "#8a8a90"), horse(S4, 0, 6.2, 0, "#6a6a70")];
+const ropeG = new THREE.BufferGeometry(); ropeG.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(6), 3)); const rope = new THREE.Line(ropeG, new THREE.LineBasicMaterial({ color: 0x3a2a1a })); rope.frustumCulled = false; S4.add(rope);
+const driver = stick(S4, 0, 6.2, { expr: "happy", pose: "walk", hat: "straw", coat: "#4c6a50", detail: "belt" }, 0.95);
+const wg = wagon(S4, -6, 15, 0); const wHorse = horse(S4, -2.6, 15, 0, "#7a5232"); wg.position.y = -0.35; wg.rotation.z = 0.06;
+const wDriver = stick(S4, -1.2, 16.4, { expr: "sad", pose: "shrug", hat: "cap", coat: "#7a6a3a", detail: "belt" }, 0.95);
+const party = [[-6, 9], [-4, 10], [-8, 10.5], [-2.6, 9.4]].map(([x, z], i) => stick(S4, x, z, { expr: "happy", pose: "cheer", hat: hats[i + 2], coat: coats[i + 3], detail: "buttons" }));
+
+// 5 the cost: $100 vs $10
+const S5 = sceneGroup(5);
+{ add(S5, new THREE.CylinderGeometry(30, 30, 0.4, 48), mat("#2b2f45", { roughness: 0.6 }), 0, -0.2, 0);
+  const coin = new THREE.CylinderGeometry(0.5, 0.5, 0.12, 24), gold = mat("#e8b830", { metalness: 0.7, roughness: 0.3 });
+  for (let s = 0; s < 10; s++) for (let c = 0; c < 10; c++) add(S5, coin, gold, -6 + (s % 5) * 1.15, 0.06 + c * 0.13, 2 + Math.floor(s / 5) * 1.15);
+  for (let c = 0; c < 10; c++) add(S5, coin, gold, 6, 0.06 + c * 0.13, 2.5);
+  wagon(S5, -3.6, -1.5, 0.3); boat5: { const b = canalBoat(S5, 4.4, -1.5, 0.6); b.rotation.y = -0.3; }
+  for (const [x, t] of [[-3.6, "$100 / TON"], [4.4, "$10 / TON"]]) { add(S5, new THREE.PlaneGeometry(4.4, 1.2), new THREE.MeshStandardMaterial({ map: signTex(t, { bg: x < 0 ? "#f3d6c4" : "#d6f3c4" }) }), x, 4.4, -1.5, false); add(S5, new THREE.CylinderGeometry(0.08, 0.08, 3.8, 8), mat("#4a3020"), x, 1.9, -1.6); } }
+
+// 6 New York harbour, the busiest port
+const S6 = sceneGroup(6);
+{ water(S6, 0, -90, 400, 180, "#3c7a9a"); ground(S6, 300, 60, TEX.stones([30, 6]), 0, 28);
+  add(S6, new THREE.BoxGeometry(200, 1.2, 1), new THREE.MeshStandardMaterial({ map: TEX.stones([30, 1]) }), 0, -0.5, -2);
+  [[0, -10, 0, 1], [-22, -22, 0.4, 0.9], [20, -30, -0.3, 0.85], [-8, -44, 0.15, 0.8], [30, -60, 0.2, 0.8], [-34, -58, -0.2, 0.75]].forEach(([x, z, r, s]) => ship(S6, x, z, r, s));
+  canalBoat(S6, -14, -4.5, 0.9); canalBoat(S6, 12, -5, 0.9);
+  for (let i = -5; i <= 5; i++) house(S6, i * 9, 16 + (i % 2) * 2, Math.PI, { tex: bt, roof: "#4a4040", h: 9 + (i % 3) * 3 });
+  for (let k = 0; k < 24; k++) { const b = add(S6, RB(1, 1, 1, 0.05), mat(pick(["#8a5a30", "#6a4a2a"])), -20 + R() * 40, 0.5, 2 + R() * 6); b.rotation.y = R(); } }
+const dock6 = [[-4, 4], [-2, 5.5], [1, 4.4], [3.4, 5.8], [5.6, 4.2], [-6, 6.2], [7.4, 6.4]].map(([x, z], i) => stick(S6, x, z, { expr: i % 2 ? "happy" : "neutral", pose: i % 3 === 0 ? "hold" : "walk", hat: hats[i], coat: coats[i], detail: "belt" }));
+
+/* ---------- shots ---------- */
+const SHOT = {
+  mapWide: p => ({ k: 0, env: "day", pos: Lp(at(0, 3, 3.4, 14), at(0, 2, 3.2, 11), p), look: at(0, -0.5, 3, -3), fov: 52 }),
+  clintonClose: p => { const q = wpos(C0); return { k: 0, env: "day", pos: Lp(q.clone().add(V(0.9, 2.7, 3.6)), q.clone().add(V(0.7, 2.6, 2.9)), p), look: q.clone().add(V(0, 2.3, 0)), fov: 42 }; },
+  mapClose: p => ({ k: 0, env: "day", pos: Lp(at(0, -1, 4.2, 5), at(0, 0.5, 4, 4), p), look: at(0, 0.2, 4, -4), fov: 50 }),
+  townLaugh: p => ({ k: 1, env: "day", pos: Lp(at(1, 6, 2.8, 8), at(1, 5, 2.7, 6.8), p), look: at(1, -2.4, 2.2, 1.6), fov: 50 }),
+  signClose: p => ({ k: 1, env: "day", pos: Lp(at(1, -4, 4.4, -2), at(1, -4, 4.5, -3), p), look: at(1, -4, 4.4, -8), fov: 46 }),
+  clintonSad: p => { const q = wpos(C1); return { k: 1, env: "day", pos: Lp(q.clone().add(V(-0.6, 2.6, 3.4)), q.clone().add(V(-0.4, 2.5, 2.8)), p), look: q.clone().add(V(0, 2.3, 0)), fov: 42 }; },
+  jeffStudy: p => ({ k: 2, env: "indoor", pos: Lp(at(2, 3.4, 3.2, 6), at(2, 2.6, 2.9, 4.6), p), look: at(2, 0, 2.2, -1.6), fov: 48 }),
+  digWide: p => ({ k: 3, env: "day", pos: Lp(at(3, -10, 6, 12), at(3, -8, 5, 10), p), look: at(3, 0, 0, -1), fov: 52 }),
+  digClose: p => ({ k: 3, env: "day", pos: Lp(at(3, -1, 1.6, 5), at(3, -0.6, 1.5, 4), p), look: at(3, -1, 1, 0), fov: 46 }),
+  blast: p => ({ k: 3, env: "day", pos: at(3, 2, 3, 12), look: at(3, 10, 3, 0), fov: 50 }),
+  waterFill: p => ({ k: 4, env: "day", pos: Lp(at(4, -14, 6, 10), at(4, -12, 5, 8), p), look: at(4, 0, -1, 0), fov: 52 }),
+  muleTow: p => { const q = mules[0].getWorldPosition(V()); return { k: 4, env: "day", pos: Lp(q.clone().add(V(6, 2.6, 7)), q.clone().add(V(4.6, 2.4, 6)), p), look: q.clone().add(V(-3, 1.6, -3)), fov: 48 }; },
+  boatClose: p => { const q = boat.getWorldPosition(V()); return { k: 4, env: "day", pos: Lp(q.clone().add(V(5, 3.2, -5.5)), q.clone().add(V(3.6, 3, -4.6)), p), look: q.clone().add(V(0, 1.5, 0)), fov: 46 }; },
+  canalWide: p => ({ k: 4, env: "day", pos: Lp(at(4, -18, 9, 22), at(4, -14, 8, 18), p), look: at(4, 0, 1, 2), fov: 50 }),
+  mudWagon: p => ({ k: 4, env: "overcast", pos: Lp(at(4, -2, 2.6, 23), at(4, -2.6, 2.4, 21.5), p), look: at(4, -3.5, 1.4, 15), fov: 46 }),
+  canalGolden: p => ({ k: 4, env: "golden", pos: Lp(at(4, 16, 4, 12), at(4, 12, 3.4, 10), p), look: at(4, 0, 1, 0), fov: 52 }),
+  cost100: p => ({ k: 5, env: "studio", pos: Lp(at(5, -3.6, 4, 10), at(5, -3.6, 3.6, 8.6), p), look: at(5, -3.8, 2, 0), fov: 46 }),
+  cost10: p => ({ k: 5, env: "studio", pos: Lp(at(5, 1, 4, 10), at(5, 3, 3.6, 8.6), p), look: at(5, 4.2, 2, 0), fov: 46 }),
+  portWide: p => ({ k: 6, env: "golden", pos: Lp(at(6, 14, 10, 20), at(6, 10, 8, 16), p), look: at(6, 0, 2, -14), fov: 52 }),
+  portDock: p => ({ k: 6, env: "golden", pos: Lp(at(6, 0, 2.8, 12), at(6, 0.6, 2.6, 10.6), p), look: at(6, 0, 1.8, 2), fov: 48 }),
+};
+const PLAN = [
+  [{ s: "mapWide" }, { s: "mapClose" }], [{ s: "clintonClose" }, { s: "mapClose" }], [{ s: "townLaugh" }, { s: "signClose" }], [{ s: "jeffStudy" }],
+  [{ s: "clintonSad" }], [{ s: "digWide" }, { s: "digClose" }], [{ s: "digClose" }, { s: "blast" }], [{ s: "waterFill" }],
+  [{ s: "muleTow" }, { s: "boatClose" }], [{ s: "canalWide" }], [{ s: "cost100" }], [{ s: "cost10" }], [{ s: "portWide" }, { s: "portDock" }],
+  [{ s: "mudWagon" }, { s: "muleTow" }], [{ s: "canalGolden" }],
+];
+await run(PLAN, SHOT, (t, i, k, sh, p) => {
+  // canal fills on line 7
+  canal.position.y = i === 7 ? mix(-2.4, -0.4, sm(prog(7, t) * 1.2)) : -0.4; boat.visible = mules[0].visible = mules[1].visible = driver.g.visible = rope.visible = i !== 7;
+  const bx = -30 + t * 1.2 - 60; boat.position.x = ((bx % 60) + 60) % 60 - 30; boat.position.y = Math.sin(t * 1.3) * 0.08 - 0.2;
+  mules[0].position.x = boat.position.x + 11; mules[1].position.x = boat.position.x + 14; driver.g.position.x = boat.position.x + 9;
+  for (const m of mules) m.position.y = Math.abs(Math.sin(t * 6 + m.position.x)) * 0.06;
+  const ra = ropeG.attributes.position.array; ra.set([boat.position.x + 4, 1.6, 0.6, mules[0].position.x - 1, 2, 6.2]); ropeG.attributes.position.needsUpdate = true;
+  party.forEach(c => c.g.visible = i === 9);
+  // blast on line 6
+  const bl = i === 6 && sh.s === "blast" ? p : 0; puff.visible = bl > 0.05; puff.scale.setScalar(2 + bl * 9); puff.material.opacity = 1 - bl * 0.6; SC[3].userData.rock.visible = bl < 0.15;
+  debris.forEach(d => { d.visible = bl > 0.05; const tt = bl * 1.4; d.position.set(10 + d.userData.v.x * tt, 1 + d.userData.v.y * tt - 9.8 * tt * tt * 0.5, d.userData.v.z * tt); d.rotation.x = tt * 6; });
+  diggers.forEach((d, j) => { d.m.position.y += Math.abs(Math.sin(t * 5 + j)) * 0.12; });
+  setLook(C0, i === 1 ? { expr: "smug", pose: "hips" } : null);
+});
+</script></body></html>

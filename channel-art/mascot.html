@@ -1,0 +1,495 @@
+<title>Channel Mascot</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* Layout: one night-sky stage on top, pose controls under it, a short character card below. Deliberately single dark theme (night). */
+:root {
+  --bg: #0d1430;
+  --panel: #161f45;
+  --line: #2a3566;
+  --fg: #f4eee0;
+  --muted: #a8b0cf;
+  --accent: #f08a2b;
+  --teal: #33c1b1;
+  --moon: #ffe9a8;
+  --display: "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --body: "Figtree", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body {
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 18px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 5vw, 46px); line-height: 1; margin: 0; letter-spacing: 0.5px; text-wrap: balance; }
+h1 span { color: var(--accent); }
+.tag { color: var(--muted); margin: 0; font-size: 14px; }
+.stage {
+  position: relative; width: 100%; max-width: 100%;
+  aspect-ratio: 16 / 10; max-height: 74vh;
+  border-radius: 18px; overflow: hidden;
+  background: radial-gradient(120% 90% at 30% 10%, #1d2a5e 0%, var(--bg) 70%);
+  border: 1px solid var(--line);
+  touch-action: none;
+}
+@media (max-width: 700px) { .stage { aspect-ratio: 4 / 5; } }
+.stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.stage canvas:active { cursor: grabbing; }
+.hint { position: absolute; left: 14px; bottom: 12px; font-size: 12px; color: var(--muted); background: rgba(13, 20, 48, 0.6); padding: 4px 10px; border-radius: 99px; pointer-events: none; }
+.bubble {
+  position: absolute; transform: translate(-50%, -100%);
+  font-family: var(--display); font-size: clamp(20px, 3vw, 30px); color: #2a1606;
+  background: var(--moon); padding: 6px 16px 4px; border-radius: 18px; white-space: nowrap;
+  box-shadow: 0 6px 0 rgba(0,0,0,0.25); pointer-events: none;
+  opacity: 0; transition: opacity 0.2s;
+}
+.bubble::after { content: ""; position: absolute; left: 22%; bottom: -10px; border: 10px solid transparent; border-top-color: var(--moon); border-bottom: 0; }
+.bubble.show { opacity: 1; }
+.mask { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity 0.35s; }
+.mask.show { opacity: 1; }
+.mask div { width: min(62%, 78vh * 0.62); aspect-ratio: 1; max-width: 100%; border-radius: 50%; box-shadow: 0 0 0 200vmax rgba(8, 11, 28, 0.86); outline: 2px dashed rgba(255, 233, 168, 0.55); outline-offset: 6px; }
+.mask p { position: absolute; bottom: 12px; margin: 0; font-size: 12px; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.controls button {
+  font: 600 14px/1 var(--body); color: var(--fg);
+  background: var(--panel); border: 1px solid var(--line);
+  padding: 11px 16px; border-radius: 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+  box-shadow: 0 3px 0 #0a0f26;
+  transition: transform 0.08s, background 0.15s;
+}
+.controls button:hover { background: #1d2858; }
+.controls button:active { transform: translateY(2px); box-shadow: 0 1px 0 #0a0f26; }
+.controls button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #2a1606; }
+.controls button:focus-visible { outline: 2px solid var(--moon); outline-offset: 2px; }
+.controls .sep { flex: 1 1 0; min-width: 0; }
+.card { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 760px) { .card { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; min-width: 0; }
+.panel h2 { font-family: var(--display); font-weight: 400; font-size: 22px; margin: 0 0 10px; letter-spacing: 0.3px; }
+.panel p { margin: 0 0 10px; color: var(--muted); max-width: 65ch; }
+.panel p strong { color: var(--fg); }
+dl { margin: 0; display: grid; gap: 10px; }
+dl div { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
+dt { font-size: 18px; line-height: 1.4; }
+dd { margin: 0; color: var(--muted); }
+dd b { color: var(--fg); font-weight: 600; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.sw { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sw i { width: 22px; height: 22px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.15); }
+@media (prefers-reduced-motion: reduce) { .controls button, .bubble, .mask { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>YOUR CHANNEL <span>mascot</span></h1>
+    <p class="tag">Drag to turn the character around</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="bubble" id="bubble">Hello!</div>
+    <div class="mask" id="mask"><div></div><p>Profile picture crop</p></div>
+    <span class="hint" id="hint">Drag to rotate · scroll or pinch to zoom</span>
+  </div>
+
+  <div class="controls" role="group" aria-label="Poses">
+    <button type="button" id="p-idle" data-pose="idle" aria-pressed="true">Idle</button>
+    <button type="button" id="p-wave" data-pose="wave" aria-pressed="false">Wave</button>
+    <button type="button" id="p-cheer" data-pose="cheer" aria-pressed="false">Cheer</button>
+    <button type="button" id="p-hello" data-pose="hello" aria-pressed="false">Say hello</button>
+    <span class="sep"></span>
+    <button type="button" id="p-avatar" aria-pressed="false">Profile picture view</button>
+  </div>
+
+  <section class="card">
+    <div class="panel">
+      <h2>The storyteller</h2>
+      <p><strong>The mascot</strong> is the channel's storyteller: a young traveler who carries a lantern into strange little worlds at night and keeps true stories rolled up in a satchel.</p>
+      <p>The character is built in the same blocky style as the Type 1 videos, so it can step into any episode, wave in an end card, or sit in a corner of a Short as a small logo.</p>
+    </div>
+    <div class="panel">
+      <h2>What the character carries</h2>
+      <dl>
+        <div><dt>🏮</dt><dd><b>Lantern</b> for the strange-world stories (Type 1) that happen at night.</dd></div>
+        <div><dt>📜</dt><dd><b>Scroll satchel</b> for the true history stories (Type 2).</dd></div>
+        <div><dt>🌙</dt><dd><b>Crescent pin</b> on the jacket, a nod to the night-time stories.</dd></div>
+      </dl>
+      <div class="swatches" aria-label="Colors">
+        <span class="sw"><i style="background:#f08a2b"></i>#F08A2B</span>
+        <span class="sw"><i style="background:#f2c29b"></i>#F2C29B</span>
+        <span class="sw"><i style="background:#33c1b1"></i>#33C1B1</span>
+        <span class="sw"><i style="background:#27325e"></i>#27325E</span>
+        <span class="sw"><i style="background:#ffe9a8"></i>#FFE9A8</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const stage = document.getElementById("stage");
+const bubble = document.getElementById("bubble");
+const mask = document.getElementById("mask");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#0d1430");
+scene.fog = new THREE.Fog("#0d1430", 18, 60);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
+camera.position.set(2.6, 2.7, 7.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.55, 0);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 3.2;
+controls.maxDistance = 13;
+controls.maxPolarAngle = 1.62;
+controls.addEventListener("start", () => { document.getElementById("hint").hidden = true; });
+
+// ---------- lights ----------
+scene.add(new THREE.HemisphereLight("#8fa8ff", "#2a2040", 0.9));
+const moonLight = new THREE.DirectionalLight("#cfd8ff", 1.7);
+moonLight.position.set(-5, 8, 4);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(2048, 2048);
+moonLight.shadow.camera.left = -3.5; moonLight.shadow.camera.right = 3.5;
+moonLight.shadow.camera.top = 4.5; moonLight.shadow.camera.bottom = -2;
+moonLight.shadow.bias = -0.0004;
+moonLight.shadow.radius = 4;
+scene.add(moonLight);
+const fill = new THREE.DirectionalLight("#ffe2c0", 0.8);
+fill.position.set(4, 3, 6);
+scene.add(fill);
+const rim = new THREE.DirectionalLight("#7fe0ff", 0.9);
+rim.position.set(2, 4, -6);
+scene.add(rim);
+
+// ---------- helpers ----------
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
+const RB = (w, h, d, r, m) => {
+  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2, h / 2, d / 2) - 0.001), m);
+  mesh.castShadow = true; mesh.receiveShadow = true; return mesh;
+};
+const put = (obj, parent, x, y, z) => { obj.position.set(x, y, z); parent.add(obj); return obj; };
+const sph = (r, m, seg = 24) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, seg, seg), m); s.castShadow = true; return s; };
+
+const C = {
+  skin: mat("#f2c29b", { roughness: 0.6 }), skinDark: mat("#e3a57d", { roughness: 0.6 }),
+  hair: mat("#3a2418", { roughness: 0.5 }),
+  jacket: mat("#f08a2b"), jacketDark: mat("#d4731c"), shirt: mat("#fff1dc", { roughness: 0.7 }),
+  pants: mat("#27325e"), boot: mat("#5a3522", { roughness: 0.45 }),
+  dark: mat("#1a1430", { roughness: 0.25 }), iris: mat("#4a2a18", { roughness: 0.2 }),
+  white: mat("#ffffff", { roughness: 0.15 }),
+  teal: mat("#33c1b1"), tealDark: mat("#24968a"), leather: mat("#8a5a3b"), leatherDark: mat("#6b4329"),
+  paper: mat("#f6e7c3", { roughness: 0.8 }), ribbon: mat("#d8434b"), iron: mat("#2e2a3a", { roughness: 0.35, metalness: 0.6 }),
+  moonPin: mat("#ffe9a8", { emissive: "#ffd36b", emissiveIntensity: 0.4, metalness: 0.3, roughness: 0.3 }),
+};
+
+// ---------- the character ----------
+const hero = new THREE.Group();
+scene.add(hero);
+
+// legs: trousers + boots
+for (const sx of [-1, 1]) {
+  put(RB(0.4, 0.52, 0.44, 0.13, C.pants), hero, sx * 0.24, 0.5, 0);
+  put(RB(0.44, 0.26, 0.56, 0.1, C.boot), hero, sx * 0.24, 0.13, 0.05);
+}
+// torso: jacket, shirt, pockets, hood
+put(RB(1.1, 1.15, 0.72, 0.26, C.jacket), hero, 0, 1.2, 0);
+put(RB(0.42, 0.96, 0.06, 0.03, C.shirt), hero, 0, 1.16, 0.355);
+for (const sx of [-1, 1]) put(RB(0.26, 0.2, 0.05, 0.04, C.jacketDark), hero, sx * 0.34, 0.86, 0.36);
+put(RB(0.88, 0.36, 0.3, 0.14, C.jacketDark), hero, 0, 1.74, -0.36);
+
+// scarf
+const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.12, 16, 40), C.teal);
+scarf.rotation.x = Math.PI / 2; scarf.scale.set(1.05, 0.82, 1); scarf.castShadow = true;
+put(scarf, hero, 0, 1.79, 0);
+const scarfTail = RB(0.22, 0.46, 0.08, 0.04, C.tealDark); scarfTail.rotation.z = 0.16;
+put(scarfTail, hero, 0.27, 1.53, 0.43);
+
+// crescent pin on the jacket (two-circle cut)
+function crescent(R, d, r, depth, material) {
+  const x = (d * d + R * R - r * r) / (2 * d), y = Math.sqrt(R * R - x * x);
+  const a = Math.atan2(y, x), b = Math.atan2(y, x - d), N = 28, pts = [];
+  for (let i = 0; i <= N; i++) { const t = a + (2 * Math.PI - 2 * a) * i / N; pts.push(new THREE.Vector2(R * Math.cos(t), R * Math.sin(t))); }
+  for (let i = 1; i < N; i++) { const t = -b - (2 * Math.PI - 2 * b) * i / N; pts.push(new THREE.Vector2(d + r * Math.cos(t), r * Math.sin(t))); }
+  return new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 2 }), material);
+}
+const pin = crescent(0.11, 0.055, 0.097, 0.02, C.moonPin); pin.rotation.z = 0.55;
+put(pin, hero, -0.33, 1.42, 0.36);
+
+// satchel strap, bag and scroll
+const strap = RB(0.11, 1.46, 0.04, 0.02, C.leatherDark); strap.rotation.z = -0.86;
+put(strap, hero, -0.02, 1.24, 0.405);
+const strapBack = strap.clone(); strapBack.position.z = -0.385; hero.add(strapBack);
+const bag = new THREE.Group(); put(bag, hero, -0.66, 0.8, 0.05);
+bag.add(RB(0.26, 0.44, 0.5, 0.07, C.leather));
+put(RB(0.28, 0.2, 0.52, 0.05, C.leatherDark), bag, 0.01, 0.15, 0);
+const scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.46, 18), C.paper);
+scroll.castShadow = true; scroll.rotation.z = 0.25; put(scroll, bag, -0.02, 0.34, 0.1);
+const band = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.018, 8, 20), C.ribbon);
+band.rotation.x = Math.PI / 2; put(band, scroll, 0, 0, 0);
+
+// arms (A = screen right, waves; B = screen left, holds the lantern)
+function makeArm(side) {
+  const pivot = new THREE.Group(); put(pivot, hero, side * 0.7, 1.6, 0);
+  put(RB(0.3, 0.72, 0.32, 0.12, C.jacket), pivot, 0, -0.33, 0);
+  put(RB(0.32, 0.1, 0.34, 0.04, C.jacketDark), pivot, 0, -0.7, 0);
+  put(RB(0.24, 0.24, 0.26, 0.1, C.skin), pivot, 0, -0.84, 0);
+  const hand = new THREE.Group(); put(hand, pivot, 0, -0.93, 0);
+  return { pivot, hand };
+}
+const armA = makeArm(1), armB = makeArm(-1);
+
+// lantern
+const lantern = new THREE.Group(); armB.hand.add(lantern);
+const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.016, 8, 24, Math.PI), C.iron);
+handle.position.y = -0.1; lantern.add(handle);
+put(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.07, 6), C.iron), lantern, 0, -0.14, 0);
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.28, 6),
+  new THREE.MeshStandardMaterial({ color: "#ffd27a", emissive: "#ffb347", emissiveIntensity: 1.3, transparent: true, opacity: 0.82, roughness: 0.2 }));
+put(glass, lantern, 0, -0.32, 0);
+const flame = put(sph(0.06, new THREE.MeshBasicMaterial({ color: "#fff3c4" }), 12), lantern, 0, -0.33, 0);
+put(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.06, 6), C.iron), lantern, 0, -0.49, 0);
+for (let i = 0; i < 6; i++) {
+  const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+  put(new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.3, 0.018), C.iron), lantern, Math.cos(a) * 0.135, -0.32, Math.sin(a) * 0.135);
+}
+const lampLight = new THREE.PointLight("#ffb347", 3.2, 6, 2);
+lampLight.position.set(0, -0.33, 0); lantern.add(lampLight);
+
+// head
+const head = new THREE.Group(); put(head, hero, 0, 1.8, 0);
+put(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.24, 16), C.skin), head, 0, 0.06, 0);
+put(RB(1.2, 1.22, 1.08, 0.34, C.skin), head, 0, 0.68, 0);
+// ears
+for (const sx of [-1, 1]) { const e = sph(0.13, C.skin, 16); e.scale.set(0.55, 1, 0.8); put(e, head, sx * 0.61, 0.66, 0); }
+// hair: cap, back, sides and a fringe
+put(RB(1.3, 0.42, 1.18, 0.18, C.hair), head, 0, 1.2, -0.01);
+put(RB(1.28, 0.9, 0.3, 0.14, C.hair), head, 0, 0.88, -0.43);
+for (const sx of [-1, 1]) put(RB(0.14, 0.5, 0.62, 0.06, C.hair), head, sx * 0.61, 0.94, -0.08);
+[[-0.33, 1.1, 0.3], [0.02, 1.13, -0.08], [0.34, 1.09, -0.34]].forEach(([x, y, rz]) => {
+  const f = RB(0.38, 0.22, 0.16, 0.07, C.hair); f.rotation.z = rz; put(f, head, x, y, 0.5);
+});
+
+// eyes, brows, nose, mouth, cheeks
+const eyes = [], brows = [];
+for (const sx of [-1, 1]) {
+  const g = new THREE.Group(); put(g, head, sx * 0.27, 0.7, 0.53);
+  const w = sph(0.17, C.white, 28); w.scale.z = 0.45; g.add(w);
+  const ir = sph(0.11, C.iris, 24); ir.scale.z = 0.5; put(ir, g, sx * -0.012, -0.01, 0.05);
+  const p = sph(0.065, C.dark, 18); p.scale.z = 0.5; put(p, g, sx * -0.012, -0.01, 0.085);
+  put(sph(0.035, new THREE.MeshBasicMaterial({ color: "#ffffff" }), 10), g, 0.045, 0.045, 0.11);
+  put(sph(0.017, new THREE.MeshBasicMaterial({ color: "#ffffff" }), 8), g, -0.04, -0.045, 0.11);
+  eyes.push(g);
+  const b = RB(0.24, 0.055, 0.05, 0.025, C.hair); b.userData.side = sx; put(b, head, sx * 0.27, 0.92, 0.545);
+  brows.push(b);
+}
+const nose = sph(0.065, C.skinDark, 16); nose.scale.set(1, 0.8, 0.6); put(nose, head, 0, 0.53, 0.555);
+const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 8, 20, Math.PI), C.dark);
+mouth.rotation.z = Math.PI; put(mouth, head, 0, 0.42, 0.535);
+const mouthOpen = sph(0.1, C.dark, 18); mouthOpen.scale.set(1, 0.01, 0.3); put(mouthOpen, head, 0, 0.36, 0.53);
+for (const sx of [-1, 1]) {
+  const c = sph(0.09, new THREE.MeshStandardMaterial({ color: "#ff8f8f", transparent: true, opacity: 0.5, roughness: 0.8 }), 14);
+  c.scale.set(1.2, 0.7, 0.2); put(c, head, sx * 0.43, 0.5, 0.53);
+}
+
+// ---------- world: floating island, moon, stars, fireflies ----------
+const island = new THREE.Group(); scene.add(island);
+const top = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.26, 10), mat("#3e8e5a", { flatShading: true }));
+top.position.y = -0.13; top.receiveShadow = true; island.add(top);
+const dirt = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 0.9, 1.3, 10), mat("#6b4a35", { flatShading: true }));
+dirt.position.y = -0.91; island.add(dirt);
+const tuftMat = mat("#56b06f", { flatShading: true });
+[[1.5, 0.4], [-1.6, -0.3], [1.0, -1.4], [-0.9, 1.5], [1.85, -0.6], [-1.3, -1.35]].forEach(([x, z], i) => {
+  put(RB(0.18 + (i % 2) * 0.08, 0.16 + (i % 3) * 0.06, 0.18, 0.04, tuftMat), island, x, 0.08, z);
+});
+for (const [x, z, s] of [[-1.55, 0.75, 1], [1.45, 1.1, 0.8]]) {
+  const m = new THREE.Group(); put(m, island, x, 0, z); m.scale.setScalar(s);
+  put(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.28, 8), C.shirt), m, 0, 0.14, 0);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: "#5ef0de", emissive: "#2bd3bf", emissiveIntensity: 0.9 }));
+  put(cap, m, 0, 0.27, 0);
+}
+
+function glowTex(inner, outer) {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, inner); grd.addColorStop(1, outer);
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const moon = new THREE.Mesh(new THREE.SphereGeometry(2.6, 40, 40), new THREE.MeshBasicMaterial({ color: "#fff1c4" }));
+moon.position.set(-9, 6.2, -22); scene.add(moon);
+const craterMat = new THREE.MeshBasicMaterial({ color: "#f0dca0" });
+[[0.6, 0.8, 0.5], [-0.9, -0.3, 0.38], [0.2, -1.1, 0.3], [-0.3, 1.2, 0.22]].forEach(([x, y, r]) => {
+  const c = new THREE.Mesh(new THREE.CircleGeometry(r, 24), craterMat);
+  c.position.set(x, y, Math.sqrt(Math.max(0, 2.6 * 2.6 - x * x - y * y)) + 0.01);
+  c.lookAt(c.position.clone().multiplyScalar(2)); moon.add(c);
+});
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex("rgba(255,233,168,0.55)", "rgba(255,233,168,0)"), depthWrite: false }));
+halo.scale.setScalar(16); halo.position.copy(moon.position); scene.add(halo);
+
+{
+  const n = 900, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, rr = 70;
+    const s = Math.sqrt(1 - u * u);
+    pos.set([rr * s * Math.cos(th), Math.abs(rr * u) * 0.9 + 2, rr * s * Math.sin(th)], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: "#dfe6ff", size: 0.22, sizeAttenuation: true, fog: false })));
+}
+const fireflies = [];
+const ffTex = glowTex("rgba(255,240,170,1)", "rgba(255,200,90,0)");
+for (let i = 0; i < 9; i++) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ffTex, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.scale.setScalar(0.22); scene.add(s);
+  fireflies.push({ s, r: 1.6 + Math.random() * 1.4, h: 0.6 + Math.random() * 2.4, sp: 0.2 + Math.random() * 0.35, ph: Math.random() * 6.28 });
+}
+
+// ---------- poses ----------
+let pose = "idle", poseT = 0;
+const P = { armAz: 0.12, armAx: 0, armBz: -0.15, armBx: -0.55, headX: 0, headZ: 0, jump: 0, squint: 1, mouth: 1, brow: 0 };
+const cur = { ...P };
+const buttons = [...document.querySelectorAll("[data-pose]")];
+function setPose(p) {
+  pose = p; poseT = 0;
+  buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pose === p)));
+}
+buttons.forEach(b => b.addEventListener("click", () => setPose(b.dataset.pose)));
+
+// profile picture view
+const avatarBtn = document.getElementById("p-avatar");
+let avatar = false, camFrom = null, camT = 1;
+const savedCam = { pos: camera.position.clone(), target: controls.target.clone() };
+avatarBtn.addEventListener("click", () => {
+  avatar = !avatar;
+  avatarBtn.setAttribute("aria-pressed", String(avatar));
+  mask.classList.toggle("show", avatar);
+  if (avatar) { savedCam.pos.copy(camera.position); savedCam.target.copy(controls.target); }
+  camFrom = { pos: camera.position.clone(), target: controls.target.clone() }; camT = 0;
+  controls.enabled = !avatar;
+  if (avatar && pose === "cheer") setPose("idle");
+});
+const avatarCam = { pos: new THREE.Vector3(0.45, 2.6, 5.9), target: new THREE.Vector3(0, 2.35, 0) };
+
+// head follows the pointer a little
+const look = new THREE.Vector2();
+stage.addEventListener("pointermove", e => {
+  const r = stage.getBoundingClientRect();
+  look.set(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+});
+stage.addEventListener("pointerleave", () => look.set(0, 0));
+
+// ---------- loop ----------
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+const clock = new THREE.Clock();
+let blinkAt = 1.5, blinkT = -1;
+const headWorld = new THREE.Vector3();
+const amp = reduce ? 0.35 : 1;
+
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  poseT += dt;
+
+  Object.assign(P, { armAz: 0.12 + Math.sin(t * 1.6) * 0.04, armAx: 0, armBz: -0.15, armBx: -0.55, headX: 0, headZ: Math.sin(t * 0.9) * 0.05, jump: 0, squint: 1, mouth: 1, brow: 0 });
+  if (pose === "wave") { P.armAz = 2.55 + Math.sin(t * 9) * 0.32 * amp; P.headZ = -0.12; P.squint = 0.85; P.mouth = 1.2; P.brow = 0.04; }
+  if (pose === "cheer") { P.armAz = 2.7 + Math.sin(t * 12) * 0.1; P.armBz = -2.5; P.armBx = 0; P.jump = Math.abs(Math.sin(t * 6)) * 0.35 * amp; P.squint = 0.35; P.mouth = 2.6; P.brow = 0.07; }
+  if (pose === "hello") {
+    const talking = poseT < 1.8;
+    P.armAz = 0.9; P.armAx = -0.5; P.headZ = 0.1; P.brow = 0.06;
+    P.mouth = talking ? 1.6 + Math.abs(Math.sin(poseT * 11)) * 1.2 : 1;
+    bubble.classList.toggle("show", poseT > 0.1 && talking);
+    if (poseT > 2.2) setPose("idle");
+  } else bubble.classList.remove("show");
+
+  const k = Math.min(1, dt * 9);
+  for (const key in P) cur[key] += (P[key] - cur[key]) * k;
+
+  hero.position.y = cur.jump + Math.sin(t * 2.2) * 0.022 * amp;
+  hero.scale.y = 1 + Math.sin(t * 2.2) * 0.01 * amp;
+  armA.pivot.rotation.set(cur.armAx, 0, cur.armAz);
+  armB.pivot.rotation.set(cur.armBx, 0, cur.armBz);
+  lantern.rotation.set(-cur.armBx + Math.sin(t * 2.1) * 0.08 * amp, 0, -cur.armBz + Math.sin(t * 1.7) * 0.12 * amp);
+  head.rotation.x = cur.headX + (pose === "idle" ? look.y * 0.18 : 0);
+  head.rotation.y = pose === "idle" || pose === "wave" ? THREE.MathUtils.lerp(head.rotation.y, look.x * 0.45, k) : head.rotation.y * (1 - k);
+  head.rotation.z = cur.headZ;
+  scroll.rotation.z = 0.25 + Math.sin(t * 2.2 + 1) * 0.03;
+
+  const open = Math.max(0, cur.mouth - 1);
+  mouth.visible = open < 0.35;
+  mouthOpen.visible = !mouth.visible;
+  mouthOpen.scale.y = Math.min(1.1, 0.25 + open * 0.3);
+  brows.forEach(b => { b.position.y = 0.92 + cur.brow; b.rotation.z = -b.userData.side * cur.brow * 1.5; });
+
+  if (t > blinkAt && blinkT < 0) blinkT = 0;
+  let lid = 1;
+  if (blinkT >= 0) { blinkT += dt; lid = blinkT < 0.07 ? 1 - blinkT / 0.07 : Math.min(1, (blinkT - 0.07) / 0.08); if (blinkT > 0.15) { blinkT = -1; blinkAt = t + 2 + Math.random() * 3; } lid = Math.max(0.08, lid); }
+  eyes.forEach(e => e.scale.y = Math.min(lid, cur.squint));
+
+  const fl = 1 + Math.sin(t * 17) * 0.08 + Math.sin(t * 7.3) * 0.06;
+  lampLight.intensity = 3.2 * fl; flame.scale.setScalar(fl);
+
+  fireflies.forEach(f => {
+    const a = t * f.sp + f.ph;
+    f.s.position.set(Math.cos(a) * f.r, f.h + Math.sin(t * 1.3 + f.ph) * 0.25, Math.sin(a) * f.r);
+    f.s.material.opacity = 0.55 + Math.sin(t * 3 + f.ph) * 0.45;
+  });
+
+  if (camT < 1 && camFrom) {
+    camT = Math.min(1, camT + dt * 1.6);
+    const e = camT * camT * (3 - 2 * camT), to = avatar ? avatarCam : savedCam;
+    camera.position.lerpVectors(camFrom.pos, to.pos, e);
+    controls.target.lerpVectors(camFrom.target, to.target, e);
+  }
+  controls.update();
+
+  head.getWorldPosition(headWorld); headWorld.y += 1.6; headWorld.x += 0.35;
+  headWorld.project(camera);
+  bubble.style.left = ((headWorld.x + 1) / 2 * stage.clientWidth) + "px";
+  bubble.style.top = ((1 - headWorld.y) / 2 * stage.clientHeight) + "px";
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// handle used by the offline banner renderer (mascot/banner-render.mjs)
+window.__mascot = { THREE, scene, camera, controls, renderer, setPose, moon, halo, island };
+</script>
