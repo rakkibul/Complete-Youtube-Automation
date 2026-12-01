@@ -12,6 +12,36 @@ A tested, end-to-end kit an AI agent (Claude, or any other LLM that can run shel
 
 Nothing here is tied to one channel. Your channel's details go in `config/channel.json` (copied from `config/channel.example.json`), and your videos live in your own channel folder.
 
+![License: MIT](https://img.shields.io/badge/license-MIT-green) ![three.js](https://img.shields.io/badge/three.js-r160-black) ![Node](https://img.shields.io/badge/node-20%2B-339933) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Works with](https://img.shields.io/badge/agents-Claude%20%7C%20any%20LLM-8A2BE2)
+
+## What the output looks like
+
+Frames rendered straight from the two example pages in `engine/` (word-by-word captions are drawn by the engine).
+
+**Type 1: fantasy-rule loop story** (1080x1440, blocky toy look, bloom, yellow captions)
+
+![Type 1 example frames](docs/images/type1-example.jpg)
+
+**Type 2: true story** (1080x1920, round-head stick figures, colorful 3D scenes, white captions)
+
+![Type 2 example frames](docs/images/type2-example.jpg)
+
+**Channel art: a 3D mascot, profile picture and banner** made by `channel-art/` (the name is a placeholder)
+
+<img src="docs/images/mascot.jpg" width="200" alt="Mascot profile picture"> <img src="docs/images/banner.jpg" width="600" alt="Banner with safe-area layout">
+
+## Pipeline
+
+```
+idea / true story ──► script (hook + loop, or 2-source fact table)
+        │
+        ▼
+voice (edge-tts or Kokoro, word timings) ──► 3D page (three.js) ──► stills of every line ──► fixes
+                                                                              │
+                                                                              ▼
+            YouTube Studio ◄── upload + schedule ◄── file checks ◄── full render (30 fps, NVENC, -14 LUFS)
+```
+
 ## Start here
 
 | You are | Read |
