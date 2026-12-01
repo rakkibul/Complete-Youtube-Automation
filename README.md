@@ -26,9 +26,9 @@ Frames rendered straight from the two example pages in `engine/` (word-by-word c
 
 ![Type 2 example frames](docs/images/type2-example.jpg)
 
-**Channel art: a 3D mascot, profile picture and banner** made by `channel-art/` (the name is a placeholder)
+**Channel art: a 3D mascot and profile picture** made by `channel-art/`
 
-<img src="docs/images/mascot.jpg" width="200" alt="Mascot profile picture"> <img src="docs/images/banner.jpg" width="600" alt="Banner with safe-area layout">
+<img src="docs/images/mascot.jpg" width="200" alt="Mascot profile picture">
 
 ## Pipeline
 
